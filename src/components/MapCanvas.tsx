@@ -5,6 +5,8 @@ import { buildBaseStyle } from '../styles/map-style';
 import type { TerritoryFC } from '../hooks/useMorphedGeometry';
 import type { HistEvent } from '../data/types';
 import { EventMarkers } from './EventPin';
+import { TerritoryLabels } from './TerritoryLabels';
+import { useTimeline } from '../hooks/useTimeline';
 
 const EMPTY_FC: TerritoryFC = { type: 'FeatureCollection', features: [] };
 
@@ -41,9 +43,10 @@ export function MapCanvas({ territories, events, year }: Props) {
     map.touchZoomRotate.disableRotation();
     map.addControl(
       new maplibregl.AttributionControl({
-        compact: true,
+        compact: false,
         customAttribution: '해안선: Natural Earth · 경계: 학습용 단순화(추정 포함)',
-      })
+      }),
+      'bottom-left'
     );
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
@@ -109,6 +112,9 @@ export function MapCanvas({ territories, events, year }: Props) {
       setReady(true);
     });
 
+    // 지도 빈 곳 클릭 → 열려 있는 팝업 닫기 (핀 클릭은 stopPropagation으로 여기 안 옴)
+    map.on('click', () => useTimeline.getState().selectEvent(null));
+
     mapRef.current = map;
     return () => {
       mapRef.current = null;
@@ -127,6 +133,11 @@ export function MapCanvas({ territories, events, year }: Props) {
 
   return (
     <div ref={containerRef} className="map-canvas">
+      {/* 종이 그레인 + 비네트 — 지도 위, UI 아래 */}
+      <div className="map-texture" aria-hidden />
+      {ready && mapRef.current && territories && (
+        <TerritoryLabels map={mapRef.current} territories={territories} />
+      )}
       {ready && mapRef.current && (
         <EventMarkers map={mapRef.current} events={events} year={year} />
       )}

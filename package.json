@@ -10,6 +10,8 @@
     "prepare-basemap": "node scripts/prepare-basemap.mjs"
   },
   "dependencies": {
+    "@fontsource/gowun-batang": "^5.2.8",
+    "@fontsource/noto-sans-kr": "^5.2.9",
     "@turf/turf": "^7",
     "flubber": "^0.4",
     "maplibre-gl": "^4",

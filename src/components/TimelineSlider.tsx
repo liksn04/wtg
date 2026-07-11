@@ -1,17 +1,32 @@
-import { CONTROL_YEARS, YEAR_MAX, YEAR_MIN } from '../data/types';
+import { CONTROL_YEARS, YEAR_MAX, YEAR_MIN, type HistEvent } from '../data/types';
 import { useTimeline } from '../hooks/useTimeline';
 
 const pct = (year: number) => ((year - YEAR_MIN) / (YEAR_MAX - YEAR_MIN)) * 100;
 
-/** 연도 슬라이더 + 통제 연도 눈금 (클릭하면 '확정' 연도로 스냅) */
-export function TimelineSlider() {
+interface Props {
+  events: HistEvent[];
+}
+
+/** 연도 슬라이더 — 진행 채움 + 사건 도트 + 통제 연도 눈금(클릭 시 확정 연도로 스냅) */
+export function TimelineSlider({ events }: Props) {
   const year = useTimeline((s) => s.year);
   const setYear = useTimeline((s) => s.setYear);
   const pause = useTimeline((s) => s.pause);
+  const progress = pct(year);
 
   return (
     <div className="timeline-slider">
-      <div className="slider-track-wrap">
+      <div className="slider-track-wrap" style={{ '--progress': `${progress}%` } as React.CSSProperties}>
+        <div className="slider-events" aria-hidden>
+          {events.map((e) => (
+            <span
+              key={e.id}
+              className={`event-dot type-${e.type}${Math.abs(year - e.year) <= 1 ? ' near' : ''}`}
+              style={{ left: `${pct(e.year)}%` }}
+              title={`${e.year} ${e.title}`}
+            />
+          ))}
+        </div>
         <input
           type="range"
           min={YEAR_MIN}
@@ -41,7 +56,10 @@ export function TimelineSlider() {
           ))}
         </div>
       </div>
-      <div className="year-display">{Math.round(year)}년</div>
+      <div className="year-display">
+        <span className="year-num">{Math.round(year)}</span>
+        <span className="year-suffix">년</span>
+      </div>
     </div>
   );
 }

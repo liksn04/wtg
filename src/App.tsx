@@ -15,6 +15,7 @@ export default function App() {
   const [events, setEvents] = useState<HistEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const year = useTimeline((s) => s.year);
+  const playing = useTimeline((s) => s.playing);
 
   usePlaybackLoop();
 
@@ -25,6 +26,37 @@ export default function App() {
         setEvents(evts);
       })
       .catch((err: Error) => setError(err.message));
+  }, []);
+
+  // 딥링크: ?year=676 로 진입하면 해당 연도에서 시작
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get('year');
+    if (param) {
+      const y = Number(param);
+      if (Number.isFinite(y)) useTimeline.getState().setYear(y);
+    }
+  }, []);
+
+  // 멈춰 있을 때만 URL에 현재 연도 반영 (공유용)
+  const roundedYear = Math.round(year);
+  useEffect(() => {
+    if (playing) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('year', String(roundedYear));
+    window.history.replaceState(null, '', url);
+  }, [roundedYear, playing]);
+
+  // Space = 재생/일시정지
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      e.preventDefault();
+      useTimeline.getState().togglePlay();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const frame = useMorphedGeometry(year, snapshots);
@@ -53,7 +85,7 @@ export default function App() {
 
       <div className="bottom-bar">
         <PlaybackControls />
-        <TimelineSlider />
+        <TimelineSlider events={events} />
       </div>
 
       {!snapshots && <div className="loading">지도 데이터를 불러오는 중…</div>}

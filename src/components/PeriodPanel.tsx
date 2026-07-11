@@ -8,10 +8,12 @@ interface Props {
 /** 현재 시대의 맥락 패널 — 스크럽에 따라 갱신 */
 export function PeriodPanel({ resolution }: Props) {
   const { from, to, t, isExact } = resolution;
-  const [collapsed, setCollapsed] = useState(false);
+  // 모바일은 지도가 좁아 기본 접힘
+  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 640);
   const transitional = !isExact && from.year !== to.year;
   // 전환기에는 가까운 쪽 스냅샷의 설명을 보여준다 (key 변경으로 크로스페이드)
   const nearer = t < 0.5 ? from : to;
+  const legendStates = nearer.states;
 
   return (
     <aside className={`period-panel${collapsed ? ' collapsed' : ''}`}>
@@ -21,7 +23,11 @@ export function PeriodPanel({ resolution }: Props) {
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
       >
-        {collapsed ? '시대 설명 펼치기 ▾' : '접기 ▴'}
+        {collapsed ? (
+          <span className="panel-toggle-label">{nearer.label} ▾</span>
+        ) : (
+          '접기 ▴'
+        )}
       </button>
       {!collapsed && (
         <div className="panel-body" key={`${nearer.year}-${transitional}`}>
@@ -41,6 +47,15 @@ export function PeriodPanel({ resolution }: Props) {
             </>
           )}
           <p className="panel-desc">{nearer.description}</p>
+          <ul className="panel-legend">
+            {legendStates.map((s) => (
+              <li key={s.id}>
+                <span className="legend-chip" style={{ background: s.color }} />
+                {s.name}
+                {s.confidence === 'uncertain' && <span className="legend-uncertain"> (경계 불확실)</span>}
+              </li>
+            ))}
+          </ul>
           <p className="panel-disclaimer">
             본 지도의 경계는 학습용으로 단순화·시각화한 것이며, 통제 연도 사이의 변형은 실제
             역사가 아닌 애니메이션 연출입니다. 흐릿한 경계선은 학계 이견이 있는 불확실한
